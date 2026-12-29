@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  example:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+          cache: true
+
+      - name: Analyze and test example scaffold
+        working-directory: example
+        run: |
+          flutter pub get
+          dart format --line-length=100 --set-exit-if-changed .
+          flutter analyze
+          flutter test

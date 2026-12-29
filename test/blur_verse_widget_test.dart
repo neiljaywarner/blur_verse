@@ -195,6 +195,102 @@ void main() {
     expect(_blurredCount(tester), controller.maxBlurLevel);
   });
 
+  testWidgets('unmounting ends a timed peek on an external controller', (tester) async {
+    final controller = BlurVerseController(seed: 2);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: _verse,
+          controller: controller,
+          peekDuration: const Duration(seconds: 5),
+        ),
+      ),
+    );
+    controller.setBlurLevel(controller.maxBlurLevel);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('blur-verse-unit-0')));
+    await tester.pump();
+    expect(controller.isPeeked(0), isTrue);
+
+    await tester.pumpWidget(_harness(child: const SizedBox.shrink()));
+    expect(controller.isPeeked(0), isFalse);
+  });
+
+  testWidgets('unmounting ends a held peek on an external controller', (tester) async {
+    final controller = BlurVerseController(seed: 2);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(text: _verse, controller: controller, peekMode: BlurPeekMode.pressAndHold),
+      ),
+    );
+    controller.setBlurLevel(controller.maxBlurLevel);
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey<String>('blur-verse-unit-0'))),
+    );
+    await tester.pump();
+    expect(controller.isPeeked(0), isTrue);
+
+    await tester.pumpWidget(_harness(child: const SizedBox.shrink()));
+    expect(controller.isPeeked(0), isFalse);
+    await gesture.up();
+  });
+
+  testWidgets('unmounting ends a keyboard hold peek on an external controller', (tester) async {
+    final controller = BlurVerseController(seed: 2);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(text: _verse, controller: controller, peekMode: BlurPeekMode.pressAndHold),
+      ),
+    );
+    controller.setBlurLevel(controller.maxBlurLevel);
+    await tester.pumpAndSettle();
+
+    final unitContext = tester.element(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('blur-verse-unit-0')),
+        matching: find.byType(GestureDetector),
+      ),
+    );
+    Focus.of(unitContext).requestFocus();
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(controller.isPeeked(0), isTrue);
+
+    await tester.pumpWidget(_harness(child: const SizedBox.shrink()));
+    expect(controller.isPeeked(0), isFalse);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+  });
+
+  testWidgets('unmounting keeps a persistent tap toggle on an external controller', (tester) async {
+    final controller = BlurVerseController(seed: 2);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(text: _verse, controller: controller, peekDuration: Duration.zero),
+      ),
+    );
+    controller.setBlurLevel(controller.maxBlurLevel);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('blur-verse-unit-0')));
+    await tester.pump();
+    expect(controller.isPeeked(0), isTrue);
+
+    await tester.pumpWidget(_harness(child: const SizedBox.shrink()));
+    expect(controller.isPeeked(0), isTrue);
+  });
+
   testWidgets('tapping a peeked word hides it before the timer ends', (tester) async {
     final controller = BlurVerseController(seed: 2);
     addTearDown(controller.dispose);

@@ -149,8 +149,9 @@ class _BlurVerseState extends State<BlurVerse> {
 
   @override
   void dispose() {
-    _cancelPeekTimers();
     _controller.removeListener(_handleControllerChanged);
+    _endOwnedTemporaryPeeks();
+    _cancelPeekTimers();
     _internalController?.dispose();
     super.dispose();
   }
@@ -191,6 +192,14 @@ class _BlurVerseState extends State<BlurVerse> {
       timer.cancel();
     }
     _peekTimers.clear();
+  }
+
+  void _endOwnedTemporaryPeeks() {
+    final indexes = <int>{..._peekTimers.keys, ..._holdPeeks};
+    _holdPeeks.clear();
+    for (final index in indexes) {
+      _controller.endPeek(index);
+    }
   }
 
   Duration _effectiveAnimationDuration(BuildContext context) {

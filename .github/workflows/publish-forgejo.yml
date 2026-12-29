@@ -1,0 +1,33 @@
+name: Publish to Forgejo Pub
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Publish to Forgejo Pub
+        env:
+          FORGEJO_PUB_TOKEN: ${{ secrets.FORGEJO_PUB_TOKEN }}
+        run: bash tool/publish_to_forgejo.sh

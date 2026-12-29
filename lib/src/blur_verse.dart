@@ -22,8 +22,8 @@ class BlurVerse extends StatefulWidget {
     this.blurSigma = 3.2,
     this.blurredFraction = 0.0,
     this.unit = BlurUnit.word,
-    this.seed = 1,
-    this.selectionMode = BlurSelectionMode.random,
+    this.seed,
+    this.selectionMode,
     this.peekMode = BlurPeekMode.tapToggle,
     this.peekDuration = const Duration(milliseconds: 1600),
     this.keepFirstLetter = false,
@@ -60,10 +60,16 @@ class BlurVerse extends StatefulWidget {
   final BlurUnit unit;
 
   /// Seed for [BlurSelectionMode.random].
-  final int seed;
+  ///
+  /// When omitted, an attached [controller] keeps its own seed. A widget-owned
+  /// controller uses `1`.
+  final int? seed;
 
   /// Order used as the blur level changes.
-  final BlurSelectionMode selectionMode;
+  ///
+  /// When omitted, an attached [controller] keeps its own mode. A widget-owned
+  /// controller uses [BlurSelectionMode.random].
+  final BlurSelectionMode? selectionMode;
 
   /// Peek interaction for hidden units.
   final BlurPeekMode peekMode;
@@ -159,8 +165,8 @@ class _BlurVerseState extends State<BlurVerse> {
   void _ensureController() {
     if (widget.controller == null) {
       _internalController ??= BlurVerseController(
-        seed: widget.seed,
-        selectionMode: widget.selectionMode,
+        seed: widget.seed ?? 1,
+        selectionMode: widget.selectionMode ?? BlurSelectionMode.random,
       );
     }
   }
@@ -171,8 +177,8 @@ class _BlurVerseState extends State<BlurVerse> {
     _controller.sync(
       text: widget.text,
       unitCount: unitCount,
-      seed: widget.seed,
-      selectionMode: widget.selectionMode,
+      seed: widget.seed ?? _controller.seed,
+      selectionMode: widget.selectionMode ?? _controller.selectionMode,
       notify: false,
     );
     if (applyInitialFraction) {

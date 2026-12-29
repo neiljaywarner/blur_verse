@@ -147,6 +147,52 @@ void main() {
     expect(find.text('God is our refuge and strength,'), findsOneWidget);
   });
 
+  testWidgets('omitted widget seed and mode keep the controller settings', (tester) async {
+    final controller = BlurVerseController(seed: 11, selectionMode: BlurSelectionMode.trailing);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(text: _verse, controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.seed, 11);
+    expect(controller.selectionMode, BlurSelectionMode.trailing);
+    controller.setBlurLevel(2);
+    await tester.pumpAndSettle();
+    expect(controller.isSelected(11), isTrue);
+    expect(controller.isSelected(10), isTrue);
+    expect(controller.isSelected(0), isFalse);
+  });
+
+  testWidgets('explicit widget seed and mode override the controller', (tester) async {
+    final controller = BlurVerseController(seed: 11, selectionMode: BlurSelectionMode.trailing);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: _verse,
+          controller: controller,
+          seed: 3,
+          selectionMode: BlurSelectionMode.everyOther,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.seed, 3);
+    expect(controller.selectionMode, BlurSelectionMode.everyOther);
+    controller.setBlurLevel(3);
+    await tester.pumpAndSettle();
+    expect(controller.isSelected(0), isTrue);
+    expect(controller.isSelected(2), isTrue);
+    expect(controller.isSelected(4), isTrue);
+    expect(controller.isSelected(1), isFalse);
+  });
+
   testWidgets('trailing mode hides the last words first', (tester) async {
     final controller = BlurVerseController(selectionMode: BlurSelectionMode.trailing);
     addTearDown(controller.dispose);

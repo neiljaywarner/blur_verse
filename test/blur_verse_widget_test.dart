@@ -609,14 +609,17 @@ void main() {
       _harness(
         textScale: 2.4,
         size: const Size(220, 640),
-        child: SizedBox(
-          width: 220,
-          child: BlurVerse(text: _verse, controller: controller),
+        child: Center(
+          child: SizedBox(
+            width: 220,
+            child: BlurVerse(text: _verse, controller: controller),
+          ),
         ),
       ),
     );
     controller.setBlurLevel(6);
     await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(BlurVerse)).width, 220);
     expect(tester.takeException(), isNull);
     expect(_blurredCount(tester), 6);
   });

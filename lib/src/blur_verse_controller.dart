@@ -32,6 +32,7 @@ class BlurVerseController extends ChangeNotifier {
   int _seed;
   BlurSelectionMode _selectionMode;
   List<int> _order = const <int>[];
+  Set<int> _selected = <int>{};
   final Set<int> _peeked = <int>{};
   final Set<int> _toggled = <int>{};
 
@@ -73,9 +74,7 @@ class BlurVerseController extends ChangeNotifier {
   );
 
   /// Whether [index] is selected for hiding at the current level.
-  bool isSelected(int index) {
-    return blurredUnitIndexes(order: _order, blurLevel: _blurLevel).contains(index);
-  }
+  bool isSelected(int index) => _selected.contains(index);
 
   /// Whether [index] is temporarily revealed.
   bool isPeeked(int index) => _peeked.contains(index) || _toggled.contains(index);
@@ -116,9 +115,14 @@ class BlurVerseController extends ChangeNotifier {
       _peeked.removeWhere((index) => index >= _unitCount);
       _toggled.removeWhere((index) => index >= _unitCount);
     }
+    _rebuildSelected();
     if (notify) {
       notifyListeners();
     }
+  }
+
+  void _rebuildSelected() {
+    _selected = blurredUnitIndexes(order: _order, blurLevel: _blurLevel);
   }
 
   /// Sets the number of hidden units.
@@ -130,6 +134,7 @@ class BlurVerseController extends ChangeNotifier {
     _blurLevel = next;
     _peeked.clear();
     _toggled.clear();
+    _rebuildSelected();
     notifyListeners();
   }
 

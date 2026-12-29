@@ -260,6 +260,20 @@ class _BlurVerseState extends State<BlurVerse> {
     }
   }
 
+  void _handleKeyActivate(int index) {
+    if (widget.peekMode == BlurPeekMode.pressAndHold) {
+      _handlePressStart(index);
+      return;
+    }
+    _handleTap(index);
+  }
+
+  void _handleKeyRelease(int index) {
+    if (widget.peekMode == BlurPeekMode.pressAndHold) {
+      _handlePressEnd(index);
+    }
+  }
+
   void _handleLongPressStart(int index) {
     if (widget.peekMode == BlurPeekMode.disabled || !_controller.isSelected(index)) {
       return;
@@ -316,6 +330,8 @@ class _BlurVerseState extends State<BlurVerse> {
                   hideActionLabel: widget.hideActionLabel,
                   revealHiddenTextInSemantics: widget.revealHiddenTextInSemantics,
                   onTap: () => _handleTap(token.unitIndex!),
+                  onKeyActivate: () => _handleKeyActivate(token.unitIndex!),
+                  onKeyRelease: () => _handleKeyRelease(token.unitIndex!),
                   onPressStart: () => _handlePressStart(token.unitIndex!),
                   onPressEnd: () => _handlePressEnd(token.unitIndex!),
                   onLongPressStart: () => _handleLongPressStart(token.unitIndex!),
@@ -348,6 +364,8 @@ class _BlurUnit extends StatelessWidget {
     required this.hideActionLabel,
     required this.revealHiddenTextInSemantics,
     required this.onTap,
+    required this.onKeyActivate,
+    required this.onKeyRelease,
     required this.onPressStart,
     required this.onPressEnd,
     required this.onLongPressStart,
@@ -369,6 +387,8 @@ class _BlurUnit extends StatelessWidget {
   final String hideActionLabel;
   final bool revealHiddenTextInSemantics;
   final VoidCallback onTap;
+  final VoidCallback onKeyActivate;
+  final VoidCallback onKeyRelease;
   final VoidCallback onPressStart;
   final VoidCallback onPressEnd;
   final VoidCallback onLongPressStart;
@@ -407,12 +427,21 @@ class _BlurUnit extends StatelessWidget {
     return Focus(
       canRequestFocus: selected,
       onKeyEvent: (node, event) {
-        if (!selected || event is! KeyDownEvent) {
+        if (!selected) {
           return KeyEventResult.ignored;
         }
-        if (event.logicalKey == LogicalKeyboardKey.enter ||
-            event.logicalKey == LogicalKeyboardKey.space) {
-          onTap();
+        final activates =
+            event.logicalKey == LogicalKeyboardKey.enter ||
+            event.logicalKey == LogicalKeyboardKey.space;
+        if (!activates) {
+          return KeyEventResult.ignored;
+        }
+        if (event is KeyDownEvent) {
+          onKeyActivate();
+          return KeyEventResult.handled;
+        }
+        if (event is KeyUpEvent) {
+          onKeyRelease();
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;

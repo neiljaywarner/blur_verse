@@ -653,6 +653,38 @@ void main() {
     expect(controller.isPeeked(0), isTrue);
   });
 
+  testWidgets('keyboard activation reveals a word while held in press-and-hold mode', (
+    tester,
+  ) async {
+    final controller = BlurVerseController(seed: 2);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(text: _verse, controller: controller, peekMode: BlurPeekMode.pressAndHold),
+      ),
+    );
+    controller.setBlurLevel(controller.maxBlurLevel);
+    await tester.pumpAndSettle();
+
+    final unitContext = tester.element(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('blur-verse-unit-0')),
+        matching: find.byType(GestureDetector),
+      ),
+    );
+    Focus.of(unitContext).requestFocus();
+    await tester.pump();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(controller.isPeeked(0), isTrue);
+
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(controller.isPeeked(0), isFalse);
+  });
+
   testWidgets('semantics hide clears a tap-toggled reveal', (tester) async {
     final controller = BlurVerseController(seed: 2);
     addTearDown(controller.dispose);

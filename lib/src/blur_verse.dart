@@ -141,7 +141,8 @@ class _BlurVerseState extends State<BlurVerse> {
     }
     _syncController(
       applyInitialFraction:
-          widget.controller == null && oldWidget.blurredFraction != widget.blurredFraction,
+          widget.controller == null &&
+          (oldWidget.controller != null || oldWidget.blurredFraction != widget.blurredFraction),
     );
     _controller.addListener(_handleControllerChanged);
   }

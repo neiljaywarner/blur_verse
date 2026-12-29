@@ -543,6 +543,23 @@ void main() {
     expect(lastChange?.blurLevel, 1);
   });
 
+  testWidgets('removing an external controller reapplies blurredFraction', (tester) async {
+    final external = BlurVerseController();
+    addTearDown(external.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(text: _verse, controller: external, blurredFraction: 0.5),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_blurredCount(tester), 0);
+
+    await tester.pumpWidget(_harness(child: const BlurVerse(text: _verse, blurredFraction: 0.5)));
+    await tester.pumpAndSettle();
+    expect(_blurredCount(tester), 6);
+  });
+
   testWidgets('replacing an internal controller with an external one works', (tester) async {
     final external = BlurVerseController();
     addTearDown(external.dispose);

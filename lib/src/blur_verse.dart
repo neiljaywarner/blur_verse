@@ -145,12 +145,14 @@ class _BlurVerseState extends State<BlurVerse> {
       }
       _ensureController();
     }
+    final before = _controller.change;
     _syncController(
       applyInitialFraction:
           widget.controller == null &&
           (oldWidget.controller != null || oldWidget.blurredFraction != widget.blurredFraction),
     );
     _controller.addListener(_handleControllerChanged);
+    _reportSyncChange(before);
   }
 
   @override
@@ -191,6 +193,20 @@ class _BlurVerseState extends State<BlurVerse> {
     if (mounted) {
       setState(() {});
     }
+  }
+
+  void _reportSyncChange(BlurVerseChange before) {
+    final after = _controller.change;
+    if (after == before) {
+      return;
+    }
+    final controller = _controller;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !identical(_controller, controller)) {
+        return;
+      }
+      widget.onChanged?.call(controller.change);
+    });
   }
 
   void _cancelPeekTimers() {

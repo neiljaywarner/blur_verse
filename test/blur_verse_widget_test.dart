@@ -685,6 +685,68 @@ void main() {
     expect(lastChange?.blurLevel, 1);
   });
 
+  testWidgets('onChanged reports a text-driven blur reset', (tester) async {
+    final controller = BlurVerseController();
+    addTearDown(controller.dispose);
+    BlurVerseChange? lastChange;
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: _verse,
+          controller: controller,
+          onChanged: (change) => lastChange = change,
+        ),
+      ),
+    );
+    controller.setBlurLevel(4);
+    await tester.pump();
+    expect(lastChange?.blurLevel, 4);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: 'God is our refuge',
+          controller: controller,
+          onChanged: (change) => lastChange = change,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(controller.blurLevel, 0);
+    expect(lastChange?.blurLevel, 0);
+    expect(lastChange?.maxBlurLevel, 4);
+  });
+
+  testWidgets('onChanged reports an internal blurredFraction update', (tester) async {
+    BlurVerseChange? lastChange;
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: _verse,
+          blurredFraction: 0.25,
+          onChanged: (change) => lastChange = change,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    lastChange = null;
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: _verse,
+          blurredFraction: 0.75,
+          onChanged: (change) => lastChange = change,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(lastChange?.blurredFraction, closeTo(0.75, 0.01));
+    expect(lastChange?.blurLevel, 9);
+  });
+
   testWidgets('removing an external controller reapplies blurredFraction', (tester) async {
     final external = BlurVerseController();
     addTearDown(external.dispose);

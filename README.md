@@ -20,7 +20,7 @@ only hides more of the same selection.
 
 ```dart
 import 'package:blur_verse/blur_verse.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 class VersePractice extends StatefulWidget {
   const VersePractice({super.key, required this.verse});

@@ -1,118 +1,267 @@
+import 'package:blur_verse/blur_verse.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Public-domain KJV sample used by the demo and integration tests.
+const String kSampleReference = 'Psalm 46:1';
+
+/// Public-domain KJV wording of [kSampleReference].
+const String kSampleVerse = 'God is our refuge and strength, a very present help in trouble.';
+
+/// Same verse split across two lines for line-unit practice.
+const String kSampleVerseLines = 'God is our refuge and strength,\na very present help in trouble.';
+
 void main() {
-  runApp(const MyApp());
+  runApp(const BlurVerseExampleApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+/// Demo app for progressive verse blurring.
+class BlurVerseExampleApp extends StatefulWidget {
+  /// Creates the example app.
+  const BlurVerseExampleApp({super.key});
 
-  // This widget is the root of your application.
+  @override
+  State<BlurVerseExampleApp> createState() => _BlurVerseExampleAppState();
+}
+
+class _BlurVerseExampleAppState extends State<BlurVerseExampleApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Blur Verse',
+      debugShowCheckedModeBanner: false,
+      themeMode: _themeMode,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1F4E79)),
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1F4E79),
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      ),
+      home: BlurVerseDemoPage(
+        themeMode: _themeMode,
+        onToggleTheme: () {
+          setState(() {
+            _themeMode = _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+          });
+        },
+      ),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+/// Interactive blur demo for Psalm 46:1.
+class BlurVerseDemoPage extends StatefulWidget {
+  /// Creates the demo page.
+  const BlurVerseDemoPage({super.key, required this.themeMode, required this.onToggleTheme});
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
+  /// Current theme mode.
+  final ThemeMode themeMode;
 
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+  /// Switches light and dark themes.
+  final VoidCallback onToggleTheme;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<BlurVerseDemoPage> createState() => _BlurVerseDemoPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _BlurVerseDemoPageState extends State<BlurVerseDemoPage> {
+  late final BlurVerseController _controller;
+  BlurUnit _unit = BlurUnit.word;
+  BlurSelectionMode _selectionMode = BlurSelectionMode.random;
+  bool _keepFirstLetter = false;
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+  String get _text => _unit == BlurUnit.line ? kSampleVerseLines : kSampleVerse;
+
+  int _unitCountFor(String text, BlurUnit unit) {
+    if (text.isEmpty) {
+      return 0;
+    }
+    if (unit == BlurUnit.line) {
+      return text.split('\n').where((line) => line.isNotEmpty).length;
+    }
+    return RegExp(r'\S+').allMatches(text).length;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = BlurVerseController()..addListener(_handleControllerChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  void _handleControllerChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _updateConfig(VoidCallback update) {
+    setState(update);
+    // BlurVerse syncs the controller during its own rebuild, which happens
+    // after this page reads the blur level. Refresh once more so the label
+    // matches the new unit count.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {});
+      }
     });
   }
 
   @override
+  void dispose() {
+    _controller
+      ..removeListener(_handleControllerChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final textTheme = Theme.of(context).textTheme;
+    final level = _controller.blurLevel;
+    final maxLevel = _controller.maxBlurLevel > 0
+        ? _controller.maxBlurLevel
+        : _unitCountFor(_text, _unit);
+
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text('Blur Verse'),
+        actions: <Widget>[
+          IconButton(
+            key: const Key('toggle-theme'),
+            tooltip: 'Toggle theme',
+            onPressed: widget.onToggleTheme,
+            icon: Icon(widget.themeMode == ThemeMode.light ? Icons.dark_mode : Icons.light_mode),
+          ),
+        ],
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text('$_counter', style: Theme.of(context).textTheme.headlineMedium),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: <Widget>[
+            Text(kSampleReference, style: textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(
+              'Blur more hides another word. Tap a blurred word to peek.',
+              style: textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 24),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: BlurVerse(
+                  key: const Key('example-verse'),
+                  text: _text,
+                  controller: _controller,
+                  unit: _unit,
+                  selectionMode: _selectionMode,
+                  keepFirstLetter: _keepFirstLetter,
+                  textAlign: TextAlign.center,
+                  style: textTheme.headlineSmall?.copyWith(height: 1.45, fontSize: 32),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Blur level $level of $maxLevel',
+              key: const Key('blur-level'),
+              textAlign: TextAlign.center,
+              style: textTheme.titleMedium,
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              children: <Widget>[
+                FilledButton(
+                  key: const Key('blur-more'),
+                  onPressed: _controller.blurMore,
+                  child: const Text('Blur more'),
+                ),
+                FilledButton.tonal(
+                  key: const Key('blur-less'),
+                  onPressed: _controller.blurLess,
+                  child: const Text('Blur less'),
+                ),
+                OutlinedButton(
+                  key: const Key('reveal-all'),
+                  onPressed: _controller.revealAll,
+                  child: const Text('Reveal all'),
+                ),
+                OutlinedButton(
+                  key: const Key('reset'),
+                  onPressed: _controller.reset,
+                  child: const Text('Reset'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Text('Selection mode', style: textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: <Widget>[
+                ChoiceChip(
+                  key: const Key('mode-random'),
+                  label: const Text('Random'),
+                  selected: _selectionMode == BlurSelectionMode.random,
+                  onSelected: (_) => _updateConfig(() => _selectionMode = BlurSelectionMode.random),
+                ),
+                ChoiceChip(
+                  key: const Key('mode-every-other'),
+                  label: const Text('Every other'),
+                  selected: _selectionMode == BlurSelectionMode.everyOther,
+                  onSelected: (_) =>
+                      _updateConfig(() => _selectionMode = BlurSelectionMode.everyOther),
+                ),
+                ChoiceChip(
+                  key: const Key('mode-trailing'),
+                  label: const Text('Line-up reveal'),
+                  selected: _selectionMode == BlurSelectionMode.trailing,
+                  onSelected: (_) =>
+                      _updateConfig(() => _selectionMode = BlurSelectionMode.trailing),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text('Hide by', style: textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: <Widget>[
+                ChoiceChip(
+                  key: const Key('unit-word'),
+                  label: const Text('Words'),
+                  selected: _unit == BlurUnit.word,
+                  onSelected: (_) => _updateConfig(() => _unit = BlurUnit.word),
+                ),
+                ChoiceChip(
+                  key: const Key('unit-line'),
+                  label: const Text('Lines'),
+                  selected: _unit == BlurUnit.line,
+                  onSelected: (_) => _updateConfig(() => _unit = BlurUnit.line),
+                ),
+              ],
+            ),
+            SwitchListTile(
+              key: const Key('first-letter-hint'),
+              title: const Text('Keep first letter visible'),
+              value: _keepFirstLetter,
+              onChanged: (value) => _updateConfig(() => _keepFirstLetter = value),
+            ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }

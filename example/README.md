@@ -1,17 +1,8 @@
-# blur_verse_example
+# blur_verse example
 
-A new Flutter project.
+Runnable demo for the `blur_verse` package. It shows Psalm 46:1 (KJV) with blur
+levels, word and line units, selection modes, first-letter hints, and tap-to-peek.
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter run
+```

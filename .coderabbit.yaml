@@ -1,0 +1,15 @@
+# Skip generated platform boilerplate so reviews stay on package and app code.
+reviews:
+  path_filters:
+    - "!example/android/**"
+    - "!example/ios/**"
+    - "!example/web/**"
+    - "!example/linux/**"
+    - "!example/macos/**"
+    - "!example/windows/**"
+    - "!**/*.g.dart"
+    - "!**/*.freezed.dart"
+    - "!**/generated_plugin_registrant.*"
+    - "!**/GeneratedPluginRegistrant.*"
+    - "!**/Generated.xcconfig"
+    - "!example/pubspec.lock"

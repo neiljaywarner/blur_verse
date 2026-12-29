@@ -337,6 +337,87 @@ void main() {
     expect(controller.isPeeked(0), isTrue);
   });
 
+  testWidgets('replacing the controller does not let an old peek timer end the new peek', (
+    tester,
+  ) async {
+    final first = BlurVerseController(seed: 2);
+    final second = BlurVerseController(seed: 2);
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: _verse,
+          controller: first,
+          peekDuration: const Duration(milliseconds: 400),
+        ),
+      ),
+    );
+    first.setBlurLevel(first.maxBlurLevel);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('blur-verse-unit-0')));
+    await tester.pump();
+    expect(first.isPeeked(0), isTrue);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: _verse,
+          controller: second,
+          peekDuration: const Duration(milliseconds: 400),
+        ),
+      ),
+    );
+    second.setBlurLevel(second.maxBlurLevel);
+    await tester.pump();
+    second.peek(0);
+    await tester.pump();
+    expect(second.isPeeked(0), isTrue);
+
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(second.isPeeked(0), isTrue);
+  });
+
+  testWidgets('changing text cancels an earlier peek timer', (tester) async {
+    final controller = BlurVerseController(seed: 2);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: _verse,
+          controller: controller,
+          peekDuration: const Duration(milliseconds: 400),
+        ),
+      ),
+    );
+    controller.setBlurLevel(controller.maxBlurLevel);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('blur-verse-unit-0')));
+    await tester.pump();
+    expect(controller.isPeeked(0), isTrue);
+
+    await tester.pumpWidget(
+      _harness(
+        child: BlurVerse(
+          text: 'God is our refuge and strength',
+          controller: controller,
+          peekDuration: const Duration(milliseconds: 400),
+        ),
+      ),
+    );
+    controller.setBlurLevel(controller.maxBlurLevel);
+    await tester.pump();
+    expect(controller.isSelected(0), isTrue);
+    controller.peek(0);
+    await tester.pump();
+    expect(controller.isPeeked(0), isTrue);
+
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(controller.isPeeked(0), isTrue);
+  });
+
   testWidgets('tapping a peeked word hides it before the timer ends', (tester) async {
     final controller = BlurVerseController(seed: 2);
     addTearDown(controller.dispose);

@@ -122,6 +122,7 @@ class _BlurVerseState extends State<BlurVerse> {
   BlurVerseController? _internalController;
   final Map<int, Timer> _peekTimers = <int, Timer>{};
   final Set<int> _holdPeeks = <int>{};
+  int _bindingGeneration = 0;
 
   BlurVerseController get _controller => widget.controller ?? _internalController!;
 
@@ -138,6 +139,14 @@ class _BlurVerseState extends State<BlurVerse> {
     super.didUpdateWidget(oldWidget);
     final previous = oldWidget.controller ?? _internalController;
     previous?.removeListener(_handleControllerChanged);
+    if (oldWidget.controller != widget.controller || oldWidget.text != widget.text) {
+      if (oldWidget.controller != widget.controller && previous != null) {
+        _endOwnedTemporaryPeeks(previous);
+      }
+      _bindingGeneration += 1;
+      _cancelPeekTimers();
+      _holdPeeks.clear();
+    }
     if (oldWidget.controller != widget.controller) {
       if (oldWidget.controller == null && widget.controller != null) {
         _internalController?.dispose();
@@ -158,7 +167,7 @@ class _BlurVerseState extends State<BlurVerse> {
   @override
   void dispose() {
     _controller.removeListener(_handleControllerChanged);
-    _endOwnedTemporaryPeeks();
+    _endOwnedTemporaryPeeks(_controller);
     _cancelPeekTimers();
     _internalController?.dispose();
     super.dispose();
@@ -216,11 +225,11 @@ class _BlurVerseState extends State<BlurVerse> {
     _peekTimers.clear();
   }
 
-  void _endOwnedTemporaryPeeks() {
+  void _endOwnedTemporaryPeeks(BlurVerseController controller) {
     final indexes = <int>{..._peekTimers.keys, ..._holdPeeks};
     _holdPeeks.clear();
     for (final index in indexes) {
-      _controller.endPeek(index);
+      controller.endPeek(index);
     }
   }
 
@@ -240,14 +249,17 @@ class _BlurVerseState extends State<BlurVerse> {
   }
 
   void _startPeek(int index, {required bool timed}) {
-    _controller.peek(index);
+    final controller = _controller;
+    final generation = _bindingGeneration;
+    controller.peek(index);
     _peekTimers.remove(index)?.cancel();
     if (timed && widget.peekDuration > Duration.zero) {
       _peekTimers[index] = Timer(widget.peekDuration, () {
         _peekTimers.remove(index);
-        if (mounted) {
-          _controller.endPeek(index);
+        if (!mounted || generation != _bindingGeneration || !identical(_controller, controller)) {
+          return;
         }
+        controller.endPeek(index);
       });
     }
   }
